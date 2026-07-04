@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Creative Mission · Gallery</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#05070d" />
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+<link rel="icon" href="assets/icons/icon-192.png" />
+<link rel="stylesheet" href="css/theme.css" />
+<style>
+.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:16px}
+.galcard{border:1px solid var(--line);background:var(--panel2);border-radius:20px;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.24);cursor:pointer;transition:transform .15s ease}
+.galcard:hover{transform:translateY(-3px)}
+.galthumb{aspect-ratio:3/4;background:linear-gradient(155deg,#101827,#1a2436 60%,#0b111c);display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden}
+.galthumb img{width:100%;height:100%;object-fit:cover}
+.galbody{padding:12px 14px 14px}
+.galname{font-weight:950;font-size:15px}
+.galmeta{color:var(--muted);font-size:12px;margin-top:2px}
+.galtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.galtag{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:999px;padding:3px 8px;font-size:10px;color:#dce8f8}
+.emptystate{text-align:center;padding:60px 20px;color:var(--muted)}
+.lightbox{position:fixed;inset:0;background:rgba(2,4,10,.94);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.lightbox.on{display:flex}
+.lightbox .lbcard{width:min(420px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.lightbox img{width:100%;display:block}
+.lightbox .lbbody{padding:16px}
+.lbClose{position:absolute;top:18px;right:18px;width:auto;border:1px solid var(--line);background:rgba(0,0,0,.5);color:#fff;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:850;cursor:pointer}
+.toolbar{display:flex;gap:8px;margin-top:14px}
+.toolbar a.button{width:auto;padding:10px 16px;font-size:13px}
+</style>
+</head>
+<body class="scan">
+<div class="wrap wide">
+  <div class="shell">
+    <div class="top">
+      <div class="logo">AI CREATIVE MISSION</div>
+      <div class="pill">🖼 GALLERY</div>
+    </div>
+    <div class="hero" style="text-align:left;padding:26px 20px">
+      <div class="kicker">BANGLADESH TEACHER MISSION</div>
+      <h2 style="margin:8px 0">Team Gallery</h2>
+      <p>참가자들이 제출한 캐릭터·포스터·영상을 모아봅니다.</p>
+      <p class="small" id="syncStatus" style="margin-top:-8px"></p>
+      <div class="toolbar no-print">
+        <a class="button secondary" href="trainer.html">← Mission Control</a>
+        <a class="button" href="vote.html">🗳 Go to Voting</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="galleryRoot"></div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lbClose" onclick="closeLightbox()">✕ CLOSE</button>
+  <div class="lbcard" id="lbcard"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const THEME_LABEL = {tourism:'Tourism',movie:'Movie',education:'Education',ad:'Advertisement'};
+
+$('syncStatus').innerHTML = ACM.firebaseReady
+  ? '<span style="color:var(--green)">🟢 실시간 동기화 켜짐</span> — 모든 참가자 기기에서 즉시 반영됩니다.'
+  : '<span style="color:var(--gold)">🟡 로컬 전용 모드</span> — 이 브라우저(기기)에 저장된 제출물만 보여줍니다. Firebase 설정을 확인해주세요.';
+
+function render(list){
+  list = list || ACM.getGallery();
+  const root = $('galleryRoot');
+  if(!list.length){
+    root.innerHTML = '<div class="emptystate">아직 제출된 작품이 없습니다.<br>참가자가 participant.html의 Mission Complete 단계에서 제출하면 여기에 나타납니다.</div>';
+    return;
+  }
+  root.innerHTML = '<div class="galgrid">' + list.slice().reverse().map((item,idx)=>{
+    const realIdx = list.length-1-idx;
+    const thumb = item.posterImage
+      ? '<img src="'+item.posterImage+'" alt="poster">'
+      : (ACM.avatarIcon(item.charType)||'🙂');
+    return '<div class="galcard" onclick="openLightbox('+realIdx+')">'
+      + '<div class="galthumb">'+thumb+'</div>'
+      + '<div class="galbody">'
+      +   '<div class="galname">'+escapeHtml(item.agentName||'Agent')+'</div>'
+      +   '<div class="galmeta">'+escapeHtml(item.team||'')+'</div>'
+      +   '<div class="galtags">'
+      +     '<span class="galtag">'+escapeHtml(item.charType||'')+' · '+escapeHtml(item.charName||'')+'</span>'
+      +     '<span class="galtag">'+ (THEME_LABEL[item.posterTheme]||'Tourism') +'</span>'
+      +     (item.videoLink ? '<span class="galtag">🎬 Video</span>' : '')
+      +   '</div>'
+      + '</div>'
+      + '</div>';
+  }).join('') + '</div>';
+}
+
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function openLightbox(idx){
+  const item = ACM.getGallery()[idx];
+  if(!item) return;
+  ACMSound.click();
+  const thumb = item.posterImage ? '<img src="'+item.posterImage+'" alt="poster">' : '';
+  $('lbcard').innerHTML = thumb
+    + '<div class="lbbody">'
+    +   '<h3 style="margin:0 0 4px">'+escapeHtml(item.agentName||'Agent')+'</h3>'
+    +   '<div class="small">'+escapeHtml(item.team||'')+'</div>'
+    +   '<div class="galtags" style="margin-top:10px">'
+    +     '<span class="galtag">'+escapeHtml(item.charType||'')+' · '+escapeHtml(item.charName||'')+'</span>'
+    +     '<span class="galtag">'+(THEME_LABEL[item.posterTheme]||'Tourism')+' · '+escapeHtml(item.posterTopic||'')+'</span>'
+    +   '</div>'
+    +   (item.videoLink ? '<div class="actions" style="margin-top:14px"><a class="button" target="_blank" rel="noopener" href="'+encodeURI(item.videoLink)+'">▶ Watch Video</a></div>' : '')
+    + '</div>';
+  $('lightbox').classList.add('on');
+}
+function closeLightbox(){ $('lightbox').classList.remove('on'); ACMSound.click(); }
+
+ACM.onGalleryChange(render);
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

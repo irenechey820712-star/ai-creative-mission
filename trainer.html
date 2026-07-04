@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Creative Mission · Trainer</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#05070d" />
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+<link rel="icon" href="assets/icons/icon-192.png" />
+<link rel="stylesheet" href="css/theme.css" />
+<style>
+.hero{padding:30px 22px;display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:center;text-align:left}
+.timer{font-size:56px;font-weight:950;color:var(--gold);font-variant-numeric:tabular-nums}
+.stage{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.055);margin:8px 0}
+.stage.done{color:var(--green);border-color:rgba(72,242,164,.46);background:rgba(72,242,164,.08)}
+section{margin-top:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bigscreen{min-height:420px;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,rgba(0,229,255,.13),transparent 52%),rgba(0,0,0,.32);border:1px solid var(--line);border-radius:26px;padding:24px;position:relative;cursor:pointer;transition:background .2s}
+.bigscreen:hover{background:radial-gradient(circle,rgba(0,229,255,.2),transparent 52%),rgba(0,0,0,.4)}
+.bigscreen h2{font-size:clamp(46px,9vw,96px);line-height:.93;color:var(--gold);margin:0 0 10px}
+.bigscreen .fshint{position:absolute;bottom:14px;right:18px;font-size:11px;color:var(--muted);opacity:.7;letter-spacing:.04em}
+.bigscreen.fs{min-height:100vh;border-radius:0;padding:40px;background:#02040a}
+.bigscreen.fs h2{font-size:clamp(64px,12vw,180px)}
+.bigscreen.fs p{font-size:clamp(20px,3vw,36px)}
+.bigscreen.fs .fshint{bottom:24px;right:28px;font-size:14px}
+.script{background:rgba(0,0,0,.33);border:1px dashed rgba(0,229,255,.35);border-radius:16px;padding:14px;white-space:pre-wrap;color:#dce9ff;font-size:14px;min-height:260px}
+.mini{font-size:13px;color:var(--muted)}
+.qrbox{display:grid;place-items:center;background:#fff;border-radius:18px;min-height:188px;color:#111;text-align:center;font-weight:900;padding:18px}
+.ladder{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.ladder span{flex:1;min-width:70px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:8px 4px;font-size:11px;font-weight:850;color:var(--muted)}
+.ladder span.on{color:var(--gold);border-color:rgba(255,204,102,.5);background:rgba(255,204,102,.08)}
+.phase2{position:relative}
+.phase2 .pill{position:absolute;top:14px;right:14px}
+.local-agent{display:flex;align-items:center;gap:12px;border:1px solid rgba(0,229,255,.25);background:rgba(0,229,255,.07);border-radius:18px;padding:12px;margin:14px 0}
+.local-agent .av{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;font-size:24px;flex:0 0 auto}
+@media(max-width:900px){.hero,.grid,.two{grid-template-columns:1fr}.timer{font-size:46px}}
+@media(max-width:560px){.wrap{padding:8px 7px 42px}.hero{padding:24px 16px}.grid{grid-template-columns:1fr}.logo{font-size:10px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap wide">
+  <div class="panel">
+    <div class="top"><div class="logo">AI CREATIVE MISSION</div><div style="display:flex;align-items:center;gap:8px"><button class="secondary" id="musicToggle" style="width:auto;padding:6px 10px;font-size:13px;border-radius:999px" onclick="toggleMusic()">🔈</button><div class="pill">TRAINER · MISSION CONTROL</div></div></div>
+    <div class="hero">
+      <div>
+        <div class="kicker">BANGLADESH TEACHER MISSION</div>
+        <h1>MISSION<br>CONTROL</h1>
+        <p>진행자용 대시보드입니다. 4단계 미션, 타이머, 대형 스크린 메시지, QR 안내, 진행 대본을 운영합니다.</p>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+        <div class="ladder" id="ladder"></div>
+        <div class="stage" id="s1"><span>👤 Mission 1 · Character Sheet</span><b>□</b></div>
+        <div class="stage" id="s2"><span>🎨 Mission 2 · Poster</span><b>□</b></div>
+        <div class="stage" id="s3"><span>📖 Mission 3 · Storyboard</span><b>□</b></div>
+        <div class="stage" id="s4"><span>🎬 Mission 4 · Video</span><b>□</b></div>
+        <div class="local-agent" id="localAgent" style="display:none">
+          <div class="av" id="localAv">🙂</div>
+          <div><b id="localName">Agent</b><div class="mini" id="localMeta">—</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="no">Session Timer</div>
+        <div class="timer" id="timer">100:00</div>
+        <div class="actions">
+          <button onclick="startTimer()">Start Timer</button>
+          <button class="secondary" onclick="pauseTimer()">Pause</button>
+          <button class="secondary" onclick="resetTimer()">Reset 100:00</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid">
+    <div class="card"><div class="no">Opening</div><h3>🎬 Opening Movie</h3><p>1분 시네마틱 브리핑.</p><button onclick="screen('SYSTEM ONLINE','Welcome, Agents. The AI Creative Mission begins now.')">Show</button></div>
+    <div class="card"><div class="no">Stage 1</div><h3>👤 Character</h3><p>캐릭터 시트 제작.</p><button onclick="complete(1);screen('MISSION 01','Create your consistent AI character sheet.')">Complete M1</button></div>
+    <div class="card"><div class="no">Stage 2</div><h3>🎨 Poster</h3><p>포스터 제작.</p><button onclick="complete(2);screen('MISSION 02','Design a poster using your character and creative brief.')">Complete M2</button></div>
+    <div class="card"><div class="no">Stage 3</div><h3>📖 Storyboard</h3><p>스토리보드 제작.</p><button onclick="complete(3);screen('MISSION 03','Build a five-scene storyboard for a 30-second video.')">Complete M3</button></div>
+    <div class="card"><div class="no">Stage 4</div><h3>🎬 Video</h3><p>30초 영상 완성.</p><button onclick="complete(4);screen('MISSION 04','Produce your final 30-second AI video.')">Complete M4</button></div>
+    <div class="card"><div class="no">Finale</div><h3>🏆 Mission Complete</h3><p>상영·수료증·배지 안내.</p><button onclick="screen('MISSION COMPLETE','Download your certificate. Save and share your AI Creative Agent badge.')">Final Screen</button></div>
+    <div class="card"><div class="no">Voting</div><h3>🗳 Awards</h3><p>실시간 투표 결과로 시상 화면을 보여줍니다.</p><button onclick="showAwards()">Awards</button></div>
+    <div class="card"><div class="no">Reset</div><h3>↺ Reset</h3><p>진행률 초기화.</p><button class="secondary" onclick="resetProgress()">Reset Progress</button></div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>Big Screen Mode</h2>
+      <div class="bigscreen" id="bigscreen" onclick="toggleBigscreenFullscreen()"><div><h2 id="screenTitle">READY</h2><p id="screenText">AI Creative Mission will begin soon.</p></div><span class="fshint">🖱 Click to fullscreen · ESC to exit</span></div>
+    </div>
+    <div class="card">
+      <h2>Trainer Script</h2>
+      <div class="script">Welcome, Agents.
+
+Today you are not only teachers.
+You are AI Creative Agents.
+
+Your mission is to create one connected AI media project.
+
+Mission 1: Create a consistent character sheet.
+Mission 2: Design a poster.
+Mission 3: Build a storyboard.
+Mission 4: Produce a 30-second video.
+
+Remember:
+The same character should appear across the poster, storyboard, and video.
+
+At the end, you will receive:
+Certificate PDF, AI Creative Agent Badge PNG, and a shareable badge image.</div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>Participant Access</h2>
+      <p class="mini">참가자용 URL을 웹에 올린 뒤(GitHub Pages 등) 아래에 입력해 QR을 생성하세요. 참가자는 오프닝 → Agent 등록 → 4개 미션 순서로 진행합니다.</p>
+      <input id="url" value="index.html" oninput="makeQR()" />
+      <div class="actions"><button onclick="makeQR()">Generate QR</button></div>
+    </div>
+    <div class="qrbox" id="qr">QR AREA<br><span class="mini">URL 입력 후 Generate QR</span></div>
+  </section>
+
+  <section>
+    <h2>Mission Kit</h2>
+    <div class="grid">
+      <div class="card">👤<h3>Character Sheet</h3><p>일관된 캐릭터 생성</p></div>
+      <div class="card">🎨<h3>Poster Studio</h3><p>광고·관광·교육 포스터</p></div>
+      <div class="card">📖<h3>Storyboard</h3><p>5컷 영상 설계</p></div>
+      <div class="card">🎬<h3>Video Studio</h3><p>30초 영상 제작</p></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="card"><h3>🖼 Gallery</h3><p class="mini">팀별 포스터·영상 제출물을 모아 보여줍니다.</p><p class="mini" id="syncStatus"></p><div class="actions"><a class="button secondary" href="gallery.html" target="_blank">Open Gallery</a></div></div>
+    <div class="card"><h3>🗳 Live Voting</h3><p class="mini">참가자가 QR로 Best Character / Poster / Storyboard / Video에 투표합니다.</p><div class="actions"><a class="button secondary" href="vote.html" target="_blank">Open Voting Page</a><button onclick="$('url').value='vote.html';makeQR();" class="secondary">Show Voting QR below</button></div></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let seconds=100*60,running=false,interval=null,done={1:false,2:false,3:false,4:false};
+const LEVELS=['VISITOR','AGENT','CREATOR','DIRECTOR','MASTER'];
+
+function render(){let m=String(Math.floor(seconds/60)).padStart(2,'0'),s=String(seconds%60).padStart(2,'0');$('timer').textContent=`${m}:${s}`}
+function startTimer(){if(running)return;running=true;interval=setInterval(()=>{if(seconds<=0){clearInterval(interval);running=false;return}seconds--;render()},1000)}
+function pauseTimer(){clearInterval(interval);running=false}
+function resetTimer(){pauseTimer();seconds=100*60;render()}
+function complete(n){done[n]=true;$('s'+n).classList.add('done');$('s'+n).querySelector('b').textContent='✓';renderLadder();}
+function resetProgress(){done={1:false,2:false,3:false,4:false};for(let i=1;i<=4;i++){$('s'+i).classList.remove('done');$('s'+i).querySelector('b').textContent='□'}renderLadder();screen('READY','AI Creative Mission will begin soon.')}
+function screen(t,txt){$('screenTitle').textContent=t;$('screenText').textContent=txt}
+function toggleBigscreenFullscreen(){
+  const el = $('bigscreen');
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if(!fsEl){
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if(req){ const p = req.call(el); if(p && p.catch) p.catch(()=>{}); }
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if(exit) exit.call(document);
+  }
+  ACMSound.click();
+}
+document.addEventListener('fullscreenchange', ()=> $('bigscreen').classList.toggle('fs', !!document.fullscreenElement));
+document.addEventListener('webkitfullscreenchange', ()=> $('bigscreen').classList.toggle('fs', !!document.webkitFullscreenElement));
+function showAwards(){
+  const gallery = ACM.getGallery();
+  const votes = ACM.getVotes();
+  const labels = {character:'Best Character',poster:'Best Poster',storyboard:'Best Storyboard',video:'Best Video'};
+  if(!gallery.length){ screen('AWARDS','아직 갤러리에 제출된 작품이 없습니다.'); return; }
+  const lines = Object.keys(labels).map(cat=>{
+    const tally = votes[cat] || {};
+    const entries = Object.entries(tally);
+    if(!entries.length) return labels[cat]+': 아직 투표 없음';
+    entries.sort((a,b)=>b[1]-a[1]);
+    const winnerEntry = gallery.find(g=>g.id===entries[0][0]);
+    return labels[cat]+': '+(winnerEntry ? winnerEntry.agentName : '—')+' ('+entries[0][1]+' votes)';
+  });
+  screen('AWARDS', lines.join('  ·  '));
+}
+function toggleMusic(){
+  ACMSound.unlock();
+  ACMSound.bgmToggle();
+  $('musicToggle').textContent = ACMSound.bgmIsOn() ? '🔊' : '🔈';
+}
+function makeQR(){let url=encodeURIComponent($('url').value.trim()||'index.html');$('qr').innerHTML='<img alt="QR" style="width:190px;height:190px" src="https://api.qrserver.com/v1/create-qr-code/?size=230x230&data='+url+'"><div style="margin-top:10px;color:#111">Scan to open</div>'}
+function renderLadder(){
+  const count=Object.values(done).filter(Boolean).length;
+  $('bar').style.width=(count*25)+'%';
+  $('ladder').innerHTML = LEVELS.map((lv,i)=> '<span class="'+(i<=count?'on':'')+'">'+lv+'</span>').join('');
+}
+function showLocalAgent(){
+  const agent = ACM.getAgent();
+  if(agent && agent.id){
+    $('localAgent').style.display='flex';
+    $('localAv').textContent = ACM.avatarIcon(agent.avatarType);
+    $('localName').textContent = agent.name;
+    $('localMeta').textContent = 'ID '+agent.id+' · '+ACM.levelName(ACM.completedCount())+' · this device only';
+  }
+}
+render();renderLadder();makeQR();showLocalAgent();
+$('syncStatus').innerHTML = ACM.firebaseReady
+  ? '<span style="color:var(--green)">🟢 실시간 동기화 켜짐</span>'
+  : '<span style="color:var(--gold)">🟡 로컬 전용 모드 — Firebase 설정 확인 필요</span>';
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

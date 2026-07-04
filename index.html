@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AI Creative Mission · Agency Access</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#05070d" />
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+<link rel="icon" href="assets/icons/icon-192.png" />
+<link rel="stylesheet" href="css/theme.css" />
+<style>
+html,body{height:100%;overflow-x:hidden}
+body{background:#02040a}
+.scene{min-height:100svh;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 18px;position:relative}
+.scene.on{display:flex}
+.skip{position:fixed;top:16px;right:16px;z-index:40;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--muted);padding:8px 12px;border-radius:999px;font-size:11px;font-weight:850;letter-spacing:.08em;cursor:pointer;width:auto}
+.musicToggle{position:fixed;top:16px;left:16px;z-index:40;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--muted);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;padding:0}
+
+/* GATE */
+#scene-gate .glogo{font-size:13px;letter-spacing:.3em;color:var(--cyan);font-weight:950;margin-bottom:18px}
+#scene-gate h1{font-size:clamp(38px,10vw,64px)}
+#scene-gate .sub{color:var(--muted);max-width:420px;margin:0 auto 30px}
+#scene-gate button{max-width:280px}
+
+/* BOOT */
+#scene-boot{background:#000;font-family:'Consolas','SFMono-Regular',Menlo,monospace;align-items:flex-start;text-align:left}
+.bootbox{width:min(560px,100%);margin:0 auto}
+.bootline{color:#4ee88a;font-size:14px;margin:6px 0;opacity:0;white-space:pre}
+.bootline.show{opacity:1}
+.bootline .ok{color:var(--cyan)}
+.bootbar{height:10px;border:1px solid rgba(78,232,138,.4);border-radius:6px;overflow:hidden;margin:16px 0;background:rgba(255,255,255,.04)}
+.bootbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ee88a,var(--cyan));transition:width 1.1s linear}
+.bootready{font-size:clamp(30px,8vw,48px);color:var(--gold);font-weight:950;letter-spacing:-.03em;opacity:0;transition:opacity .4s}
+.bootready.show{opacity:1}
+
+/* MAP */
+#scene-map{background:radial-gradient(circle at 50% 40%,rgba(0,229,255,.10),transparent 60%),#02040a}
+.globeCanvasWrap{width:min(300px,80vw);aspect-ratio:1/1;position:relative;margin:0 auto 20px;transition:opacity .5s ease}
+.globeCanvasWrap canvas{display:block;width:100%!important;height:100%!important}
+.globeLabel{position:absolute;pointer-events:none;transform:translate(-50%,-130%);color:var(--gold);font-size:10px;font-weight:950;letter-spacing:.08em;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .3s ease}
+.globeLabel.show{opacity:1}
+.reticle{position:relative;display:none;width:min(300px,82vw);padding:22px;border:1px solid rgba(255,204,102,.5);margin:0 auto 8px;opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
+.reticle.show{display:block}
+.reticle.show.in{opacity:1;transform:translateY(0)}
+.reticle:before,.reticle:after,.reticle b:before,.reticle b:after{content:"";position:absolute;width:16px;height:16px;border-color:var(--gold);border-style:solid}
+.reticle:before{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.reticle:after{top:-1px;right:-1px;border-width:2px 2px 0 0}
+.reticle b:before{bottom:-1px;left:-1px;border-width:0 0 2px 2px;position:absolute}
+.reticle b:after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;position:absolute}
+.reticle .rt{color:var(--gold);font-weight:950;font-size:19px;letter-spacing:.02em}
+.reticle .rc{color:var(--muted);font-size:12px;margin-top:6px;font-family:monospace}
+#mapStatus{color:var(--cyan);font-size:12px;letter-spacing:.18em;font-weight:950;min-height:18px}
+
+/* WELCOME VIDEO */
+.welcomeWrap{display:none;width:min(320px,88vw);margin:16px auto 6px;opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
+.welcomeWrap.show{display:block}
+.welcomeWrap.show.in{opacity:1;transform:translateY(0)}
+.welcomeHint{color:var(--muted);font-size:12px;margin-bottom:8px}
+.welcomeBox{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(255,204,102,.5);cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.4);background:#000}
+.welcomeBox video{width:100%;display:block;max-height:220px;object-fit:cover}
+.welcomeBox .playOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(2,4,10,.4);color:#fff;font-weight:950;font-size:13px;letter-spacing:.04em;text-align:center;padding:10px;transition:.2s}
+.welcomeBox:hover .playOverlay{background:rgba(2,4,10,.55)}
+.watchedTag{display:none;color:var(--green);font-size:12px;font-weight:850;margin-top:8px}
+.watchedTag.show{display:block}
+.videoLightbox{position:fixed;inset:0;background:rgba(2,4,10,.94);z-index:200;display:none;align-items:center;justify-content:center;padding:18px}
+.videoLightbox.on{display:flex}
+.videoLightbox video{max-width:min(920px,94vw);max-height:82vh;border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.6);background:#000}
+.videoLightbox .lbClose{position:absolute;top:18px;right:18px;width:auto;border:1px solid var(--line);background:rgba(0,0,0,.5);color:#fff;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:850;cursor:pointer}
+.videoLightbox .lbNote{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--muted);font-size:12px}
+
+/* BRIEFING */
+#scene-briefing .kicker{margin-bottom:4px}
+#scene-briefing .card{width:min(560px,100%);text-align:left}
+.brieflist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.brieflist div{border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:14px;padding:10px;font-size:13px;font-weight:800}
+
+/* REGISTER */
+#scene-register .card{width:min(560px,100%);text-align:left}
+.avatarpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.avatarpick button{background:rgba(255,255,255,.05)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important;flex-direction:column;padding:12px 6px;font-size:20px;gap:4px}
+.avatarpick button span{font-size:11px;font-weight:800;color:var(--muted)}
+.avatarpick button.sel{border-color:var(--cyan)!important;background:rgba(0,229,255,.1)!important}
+.avatarpick button.sel span{color:var(--cyan)}
+
+/* ID CARD */
+#scene-idcard .idwrap{width:min(340px,86vw)}
+.idcard{border:1px solid rgba(255,204,102,.55);background:linear-gradient(160deg,rgba(255,204,102,.1),rgba(10,14,24,.6));border-radius:26px;padding:24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.idcard .idlogo{color:var(--cyan);font-size:11px;letter-spacing:.2em;font-weight:950}
+.idavatar{width:88px;height:88px;border-radius:24px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;font-size:44px;margin:16px auto}
+.idname{font-size:24px;font-weight:950;letter-spacing:-.02em}
+.idmeta{color:var(--muted);font-size:13px;margin-top:4px}
+.idrow{display:flex;justify-content:space-between;border-top:1px dashed var(--line);margin-top:16px;padding-top:14px;font-size:12px;color:var(--muted)}
+.idrow b{color:var(--gold)}
+</style>
+</head>
+<body class="scan">
+
+<button class="skip no-print" id="skipBtn" onclick="skipIntro()">SKIP INTRO ▶▶</button>
+<button class="musicToggle no-print" id="musicToggle" onclick="toggleMusic()">🔈</button>
+
+<!-- SCENE 0 : GATE -->
+<div class="scene on" id="scene-gate">
+  <div class="glogo">AI CREATIVE AGENCY</div>
+  <h1>MISSION<br>ACCESS</h1>
+  <p class="sub">Bangladesh Teacher Edition · Confidential Briefing. 소리를 켜고 헤드셋을 준비하세요.</p>
+  <button onclick="beginBoot()">▶ INITIATE SEQUENCE</button>
+</div>
+
+<!-- SCENE 1 : BOOT -->
+<div class="scene" id="scene-boot">
+  <div class="bootbox">
+    <div class="bootline" id="bl1">&gt; SYSTEM ONLINE<span class="ok"> [OK]</span></div>
+    <div class="bootline" id="bl2">&gt; Loading AI Creative Agency modules<span class="ok"> [OK]</span></div>
+    <div class="bootline" id="bl3">&gt; Connecting Daegu ↔ Bangladesh exchange link<span class="ok"> [OK]</span></div>
+    <div class="bootline" id="bl4">&gt; Verifying agent credentials<span class="ok"> [OK]</span></div>
+    <div class="bootbar"><i id="bootbarFill"></i></div>
+    <div class="bootready" id="bootReady">MISSION READY</div>
+  </div>
+</div>
+
+<!-- SCENE 2 : MAP -->
+<div class="scene" id="scene-map">
+  <div id="mapStatus">LOCATING MISSION SITE…</div>
+  <div class="globeCanvasWrap" id="globeCanvasWrap">
+    <span class="globeLabel" id="labelDaegu">DAEGU</span>
+    <span class="globeLabel" id="labelDhaka">DHAKA</span>
+  </div>
+  <div class="reticle" id="reticle"><b></b>
+    <div class="rt">BANGLADESH · DHAKA</div>
+    <div class="rc">23.8103° N · 90.4125° E — TARGET LOCKED</div>
+  </div>
+
+  <div class="welcomeWrap" id="welcomeWrap">
+    <div class="welcomeHint">📼 INCOMING TRANSMISSION</div>
+    <div class="welcomeBox" id="welcomeBox" onclick="openWelcomeVideo()">
+      <video id="welcomePreview" src="assets/video/welcome.mp4" muted loop playsinline autoplay></video>
+      <div class="playOverlay">▶ WATCH WELCOME VIDEO<br><span style="font-weight:700;color:var(--muted);font-size:11px">전체 재생 후 다음 단계로 이동합니다</span></div>
+    </div>
+    <div class="watchedTag" id="watchedTag">✔ Welcome video complete</div>
+  </div>
+
+  <button class="secondary" style="max-width:260px;display:none" id="briefBtn" onclick="goTo('briefing')">CONTINUE TO BRIEFING →</button>
+</div>
+
+<div class="videoLightbox" id="videoLightbox">
+  <button class="lbClose" onclick="closeWelcomeVideo()">✕ CLOSE</button>
+  <video id="welcomeFull" src="assets/video/welcome.mp4" playsinline controls></video>
+  <div class="lbNote">영상을 끝까지 재생하면 자동으로 다음 단계가 열립니다</div>
+</div>
+
+<div class="videoLightbox" id="agentLightbox">
+  <button class="lbClose" onclick="closeAgentVideo()">✕ CLOSE</button>
+  <video id="agentFull" src="assets/video/agent.mp4" playsinline controls></video>
+</div>
+
+<!-- SCENE 3 : BRIEFING -->
+<div class="scene" id="scene-briefing">
+  <div class="kicker">MISSION DOSSIER · 01</div>
+  <div class="card">
+    <h2>Become an AI Creative Agent</h2>
+    <p>당신은 오늘부터 평범한 교사가 아니라 AI Creative Agent입니다. 하나의 캐릭터를 처음부터 끝까지 유지하며, 포스터·스토리보드·30초 영상을 완성하는 것이 임무입니다.</p>
+    <div class="welcomeBox" id="agentVideoBox" onclick="openAgentVideo()" style="margin:6px 0 16px">
+      <video id="agentPreview" src="assets/video/agent.mp4" muted loop playsinline autoplay></video>
+      <div class="playOverlay">▶ AGENT BRIEFING VIDEO</div>
+    </div>
+    <div class="brieflist">
+      <div>👤 Mission 1 · Character</div>
+      <div>🎨 Mission 2 · Poster</div>
+      <div>📖 Mission 3 · Storyboard</div>
+      <div>🎬 Mission 4 · Video</div>
+    </div>
+    <button onclick="goTo('register')">ENTER MISSION →</button>
+  </div>
+</div>
+
+<!-- SCENE 4 : REGISTER -->
+<div class="scene" id="scene-register">
+  <div class="kicker">AGENT REGISTRATION</div>
+  <div class="card">
+    <h2>Create Your Agent</h2>
+    <div class="row"><label>Name</label><input id="regName" placeholder="예: Amina Rahman"></div>
+    <div class="row"><label>Country</label><input id="regCountry" value="Bangladesh"></div>
+    <div class="row"><label>Team / School</label><input id="regTeam" placeholder="예: Team 3 · Dhaka"></div>
+    <div class="row">
+      <label>Avatar</label>
+      <div class="avatarpick" id="avatarPick"></div>
+    </div>
+    <button onclick="createAgent()">CREATE AGENT →</button>
+  </div>
+</div>
+
+<!-- SCENE 5 : ID CARD -->
+<div class="scene" id="scene-idcard">
+  <div class="kicker">ACCESS GRANTED</div>
+  <div class="idwrap">
+    <div class="idcard">
+      <div class="idlogo">AI CREATIVE AGENCY</div>
+      <div class="idavatar" id="idAvatar">🙂</div>
+      <div class="idname" id="idName">Agent</div>
+      <div class="idmeta" id="idMeta">Bangladesh</div>
+      <div class="idrow"><span>ID <b id="idId">AG-000</b></span><span>LEVEL <b id="idLevel">VISITOR</b></span></div>
+    </div>
+    <div class="actions" style="margin-top:18px">
+      <button onclick="enterMission()">🚀 ENTER MISSION CONTROL</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let currentAgent = null;
+
+function goTo(name){
+  const next = $('scene-'+name);
+  const current = document.querySelector('.scene.on');
+  ACMSound.click();
+  if(current === next) return;
+  if(typeof gsap === 'undefined'){
+    // fallback if the CDN failed to load: no-animation scene switch
+    document.querySelectorAll('.scene').forEach(s=>s.classList.remove('on'));
+    next.classList.add('on');
+  } else {
+    const tl = gsap.timeline();
+    if(current){
+      tl.to(current, {opacity:0, y:-16, duration:.32, ease:'power2.in'});
+      tl.add(()=>{ current.classList.remove('on'); current.style.opacity=''; current.style.transform=''; });
+    }
+    tl.add(()=>{ next.classList.add('on'); gsap.fromTo(next, {opacity:0, y:16}, {opacity:1, y:0, duration:.5, ease:'power2.out'}); });
+  }
+  if(name==='register') buildAvatarPicker();
+  if(name==='map') setTimeout(startGlobeSequence, 350);
+}
+
+function skipIntro(){
+  ACMSound.click();
+  const agent = ACM.getAgent();
+  if(agent && agent.id){ fillIdCard(agent); goTo('idcard'); }
+  else goTo('register');
+}
+
+function toggleMusic(){
+  ACMSound.unlock();
+  ACMSound.bgmToggle();
+  $('musicToggle').textContent = ACMSound.bgmIsOn() ? '🔊' : '🔈';
+  ACMSound.click();
+}
+
+function beginBoot(){
+  ACMSound.unlock();
+  ACMSound.boot();
+  ACMSound.bgmPlay();
+  setTimeout(()=>{ $('musicToggle').textContent = ACMSound.bgmIsOn() ? '🔊' : '🔈'; }, 800);
+  goTo('boot');
+  const lines=['bl1','bl2','bl3','bl4'];
+  lines.forEach((id,i)=> setTimeout(()=>{ $(id).classList.add('show'); ACMSound.tick(); }, 260*i+200));
+  setTimeout(()=>{ $('bootbarFill').style.width='100%'; }, 1300);
+  setTimeout(()=>{ $('bootReady').classList.add('show'); ACMSound.success(); }, 2500);
+  setTimeout(()=> goTo('map'), 3400);
+}
+
+/* ===== Three.js data-globe : Korea -> Bangladesh ===== */
+let globeScene, globeCamera, globeRenderer, globeGroup, curve, arcLine, travelDot, daeguPos, dhakaPos, idleSpin;
+const GLOBE_SIZE = 320;
+
+function latLongToVector3(lat, lon, radius){
+  const phi = (90-lat)*(Math.PI/180);
+  const theta = (lon+180)*(Math.PI/180);
+  return new THREE.Vector3(
+    -radius*Math.sin(phi)*Math.cos(theta),
+    radius*Math.cos(phi),
+    radius*Math.sin(phi)*Math.sin(theta)
+  );
+}
+function faceAngleFor(pos){ return Math.atan2(-pos.x, pos.z); }
+
+function makeGlowTexture(){
+  const size=128;
+  const c=document.createElement('canvas'); c.width=c.height=size;
+  const ctx=c.getContext('2d');
+  const g=ctx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(.35,'rgba(255,204,102,.7)');
+  g.addColorStop(1,'rgba(255,204,102,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,size,size);
+  return new THREE.CanvasTexture(c);
+}
+function pingSprite(pos, glowTex){
+  const mat = new THREE.SpriteMaterial({map:glowTex, transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending});
+  const spr = new THREE.Sprite(mat);
+  spr.position.copy(pos);
+  spr.scale.set(.1,.1,.1);
+  globeGroup.add(spr);
+  gsap.to(spr.scale, {x:.55,y:.55,z:.55, duration:1.7, repeat:-1, ease:'power1.out', repeatDelay:.3,
+    onRepeat:()=>spr.scale.set(.1,.1,.1)});
+  gsap.to(mat, {opacity:0, duration:1.7, repeat:-1, ease:'power1.out', repeatDelay:.3,
+    onRepeat:()=>mat.opacity=.85});
+  return spr;
+}
+
+function initGlobe(){
+  if(typeof THREE === 'undefined') return false;
+  const container = $('globeCanvasWrap');
+  globeScene = new THREE.Scene();
+  globeCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  globeCamera.position.set(0,0,3.6);
+  globeRenderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  globeRenderer.setSize(GLOBE_SIZE, GLOBE_SIZE);
+  globeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  container.appendChild(globeRenderer.domElement);
+
+  // starfield (fixed in the scene, independent of globe rotation)
+  const starCount = 500;
+  const starPos = new Float32Array(starCount*3);
+  for(let i=0;i<starCount;i++){
+    const r = 3.6 + Math.random()*3.2;
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.acos((Math.random()*2)-1);
+    starPos[i*3]   = r*Math.sin(phi)*Math.cos(theta);
+    starPos[i*3+1] = r*Math.sin(phi)*Math.sin(theta);
+    starPos[i*3+2] = r*Math.cos(phi);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xffffff, size:.028, transparent:true, opacity:.7}));
+  globeScene.add(stars);
+  gsap.to(stars.rotation, {y:Math.PI*2, duration:120, repeat:-1, ease:'none'});
+  gsap.to(stars.material, {opacity:.25, duration:1.6, repeat:-1, yoyo:true, ease:'sine.inOut'});
+
+  globeGroup = new THREE.Group();
+  globeGroup.rotation.x = -0.38; // axial tilt so rotation reveals real 3D curvature, not a flat spin
+  globeScene.add(globeGroup);
+
+  globeGroup.add(new THREE.Mesh(
+    new THREE.SphereGeometry(1,48,48),
+    new THREE.MeshBasicMaterial({color:0x061423})
+  ));
+  globeGroup.add(new THREE.Mesh(
+    new THREE.SphereGeometry(1.001,24,24),
+    new THREE.MeshBasicMaterial({color:0x00e5ff, wireframe:true, transparent:true, opacity:0.22})
+  ));
+
+  const dotCount = 900;
+  const positions = new Float32Array(dotCount*3);
+  for(let i=0;i<dotCount;i++){
+    const y = 1 - (i/(dotCount-1))*2;
+    const r = Math.sqrt(Math.max(0,1-y*y));
+    const theta = Math.PI*(3-Math.sqrt(5))*i;
+    positions.set([Math.cos(theta)*r*1.006, y*1.006, Math.sin(theta)*r*1.006], i*3);
+  }
+  const dotGeo = new THREE.BufferGeometry();
+  dotGeo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  globeGroup.add(new THREE.Points(dotGeo, new THREE.PointsMaterial({color:0x8af6ff, size:0.013, transparent:true, opacity:0.55})));
+
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(1.2,32,32),
+    new THREE.MeshBasicMaterial({color:0x00e5ff, transparent:true, opacity:0.08, side:THREE.BackSide})
+  );
+  globeGroup.add(glow);
+  gsap.to(glow.material, {opacity:.16, duration:2.2, repeat:-1, yoyo:true, ease:'sine.inOut'});
+
+  function markerMesh(color, size){
+    return new THREE.Mesh(new THREE.SphereGeometry(size||0.02,14,14), new THREE.MeshBasicMaterial({color}));
+  }
+  daeguPos = latLongToVector3(35.8714,128.6014,1.01);
+  dhakaPos = latLongToVector3(23.8103,90.4125,1.01);
+  const daeguMarker = markerMesh(0xffcc66); daeguMarker.position.copy(daeguPos); globeGroup.add(daeguMarker);
+  const dhakaMarker = markerMesh(0xffcc66,0.024); dhakaMarker.position.copy(dhakaPos); globeGroup.add(dhakaMarker);
+  const glowTex = makeGlowTexture();
+  pingSprite(daeguPos, glowTex);
+  pingSprite(dhakaPos, glowTex);
+
+  const mid = daeguPos.clone().add(dhakaPos).multiplyScalar(0.5).normalize().multiplyScalar(1.55);
+  curve = new THREE.QuadraticBezierCurve3(daeguPos, mid, dhakaPos);
+  const arcPoints = curve.getPoints(64);
+  const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPoints);
+  arcGeo.setDrawRange(0,0); // the flight path draws itself in as the signal travels
+  arcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({color:0x00e5ff, transparent:true, opacity:0.6}));
+  globeGroup.add(arcLine);
+
+  travelDot = markerMesh(0xffffff, 0.016);
+  travelDot.position.copy(daeguPos);
+  globeGroup.add(travelDot);
+  gsap.to(travelDot.scale, {x:1.7,y:1.7,z:1.7, duration:.5, repeat:-1, yoyo:true, ease:'sine.inOut'});
+
+  globeGroup.rotation.y = faceAngleFor(daeguPos);
+
+  idleSpin = gsap.to(globeGroup.rotation, {y:'+='+(Math.PI*2), duration:16, repeat:-1, ease:'none'});
+  gsap.to(globeGroup.rotation, {z:0.07, duration:3.2, repeat:-1, yoyo:true, ease:'sine.inOut'});
+
+  (function renderLoop(){
+    globeRenderer.render(globeScene, globeCamera);
+    updateGlobeLabels();
+    requestAnimationFrame(renderLoop);
+  })();
+  return true;
+}
+
+function updateGlobeLabels(){
+  if(!globeCamera) return;
+  const wrap = $('globeCanvasWrap');
+  const rect = wrap.getBoundingClientRect();
+  [[daeguPos,'labelDaegu'],[dhakaPos,'labelDhaka']].forEach(([pos,id])=>{
+    const world = pos.clone().applyMatrix4(globeGroup.matrixWorld);
+    const v = world.clone().project(globeCamera);
+    const el = $(id);
+    const visible = world.clone().normalize().dot(globeCamera.position.clone().normalize()) > 0.15;
+    if(visible && v.z < 1){
+      el.style.left = ((v.x*0.5+0.5)*rect.width) + 'px';
+      el.style.top = ((-v.y*0.5+0.5)*rect.height) + 'px';
+      el.classList.add('show');
+    } else {
+      el.classList.remove('show');
+    }
+  });
+}
+
+let globeSequenceDone = false;
+function startGlobeSequence(){
+  if(globeSequenceDone) return;
+  globeSequenceDone = true;
+  if(!globeScene && !initGlobe()){
+    // three.js failed to load (offline etc.) — skip straight to the reveal
+    $('mapStatus').textContent='SIGNAL LOCKED';
+    revealMapNext();
+    return;
+  }
+  ACMSound.whoosh();
+  if(idleSpin) idleSpin.kill();
+  $('mapStatus').textContent='LOCATING SIGNAL…';
+  const dotProxy = {t:0};
+  const tl = gsap.timeline({delay:.4});
+  tl.to(dotProxy, {t:1, duration:1.3, ease:'power1.inOut', onUpdate:()=>{
+    travelDot.position.copy(curve.getPoint(dotProxy.t));
+    arcLine.geometry.setDrawRange(0, Math.max(1, Math.floor(dotProxy.t*65)));
+  }});
+  tl.to(globeGroup.rotation, {y:faceAngleFor(dhakaPos), duration:1.15, ease:'power2.inOut'}, '-=0.55');
+  tl.to(globeCamera.position, {z:2.15, duration:1.15, ease:'power2.inOut'}, '<');
+  tl.call(()=>{ $('mapStatus').textContent='SIGNAL LOCKED'; });
+  tl.to('#globeCanvasWrap', {opacity:0, duration:.5, ease:'power1.out'}, '+=.35');
+  tl.call(revealMapNext);
+}
+function revealMapNext(){
+  $('reticle').classList.add('show');
+  requestAnimationFrame(()=>$('reticle').classList.add('in'));
+  $('welcomeWrap').classList.add('show');
+  requestAnimationFrame(()=>$('welcomeWrap').classList.add('in'));
+  ACMSound.success();
+}
+
+let welcomeWatched = false;
+function openWelcomeVideo(){
+  $('welcomePreview').pause();
+  const full = $('welcomeFull');
+  $('videoLightbox').classList.add('on');
+  full.currentTime = 0;
+  full.play().catch(()=>{});
+  ACMSound.click();
+}
+function closeWelcomeVideo(){
+  $('videoLightbox').classList.remove('on');
+  $('welcomeFull').pause();
+  if(!welcomeWatched) $('welcomePreview').play().catch(()=>{});
+}
+function markWelcomeWatched(){
+  if(welcomeWatched) return;
+  welcomeWatched = true;
+  $('videoLightbox').classList.remove('on');
+  $('watchedTag').classList.add('show');
+  $('briefBtn').style.display='flex';
+  ACMSound.success();
+}
+$('welcomeFull').addEventListener('ended', markWelcomeWatched);
+// if the video file isn't available yet, don't block the flow
+$('welcomePreview').addEventListener('error', ()=>{ $('welcomeWrap').style.display='none'; markWelcomeWatched(); });
+$('welcomeFull').addEventListener('error', ()=>{ $('welcomeWrap').style.display='none'; markWelcomeWatched(); });
+
+function openAgentVideo(){
+  $('agentPreview').pause();
+  const full = $('agentFull');
+  $('agentLightbox').classList.add('on');
+  full.currentTime = 0;
+  full.play().catch(()=>{});
+  ACMSound.click();
+}
+function closeAgentVideo(){
+  $('agentLightbox').classList.remove('on');
+  $('agentFull').pause();
+  $('agentPreview').play().catch(()=>{});
+}
+$('agentFull').addEventListener('ended', closeAgentVideo);
+$('agentPreview').addEventListener('error', ()=>{ $('agentVideoBox').style.display='none'; });
+
+function buildAvatarPicker(){
+  const box=$('avatarPick'); if(box.dataset.built) return;
+  box.dataset.built='1';
+  Object.entries(ACM.AVATAR_ICONS).forEach(([type,icon],i)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.innerHTML=icon+'<span>'+type+'</span>';
+    b.className = i===0 ? 'sel':'';
+    if(i===0) box.dataset.selected=type;
+    b.onclick=()=>{ [...box.children].forEach(c=>c.classList.remove('sel')); b.classList.add('sel'); box.dataset.selected=type; ACMSound.click(); };
+    box.appendChild(b);
+  });
+}
+
+function createAgent(){
+  const name=$('regName').value.trim();
+  if(!name){ $('regName').focus(); $('regName').style.borderColor='var(--red)'; return; }
+  const country=$('regCountry').value.trim()||'Bangladesh';
+  const team=$('regTeam').value.trim()||'Bangladesh Edition';
+  const avatarType=$('avatarPick').dataset.selected||'Teacher';
+  const agent = ACM.setAgent({name,country,team,avatarType,charName:name.split(' ')[0]});
+  ACMSound.levelup();
+  fillIdCard(agent);
+  goTo('idcard');
+}
+
+function fillIdCard(agent){
+  $('idAvatar').textContent = ACM.avatarIcon(agent.avatarType);
+  $('idName').textContent = agent.name || 'Agent';
+  $('idMeta').textContent = (agent.team||'Bangladesh Edition') + ' · ' + (agent.country||'Bangladesh');
+  $('idId').textContent = agent.id;
+  $('idLevel').textContent = ACM.levelName(ACM.completedCount());
+}
+
+function enterMission(){
+  ACMSound.click();
+  location.href='participant.html';
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

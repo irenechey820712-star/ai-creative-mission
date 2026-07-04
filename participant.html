@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Creative Mission · Participant</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#05070d" />
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+<link rel="icon" href="assets/icons/icon-192.png" />
+<link rel="stylesheet" href="css/theme.css" />
+<style>
+.posterPreview{aspect-ratio:3/4;max-width:220px;margin:14px auto;border-radius:18px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;padding:16px;text-align:left;box-shadow:0 16px 40px rgba(0,0,0,.35);transition:background .3s}
+.posterPreview.theme-tourism{background:linear-gradient(155deg,#06283a,#00e5ff33 60%,#06283a)}
+.posterPreview.theme-movie{background:linear-gradient(155deg,#1a0b26,#a78bfa44 60%,#0d0614)}
+.posterPreview.theme-education{background:linear-gradient(155deg,#241a06,#ffcc6644 60%,#140e02)}
+.posterPreview.theme-ad{background:linear-gradient(155deg,#2a0410,#ff587544 60%,#160208)}
+.posterTag{font-size:10px;letter-spacing:.16em;font-weight:950;color:var(--cyan);margin-bottom:8px}
+.posterTitle{font-size:19px;font-weight:950;line-height:1.05;color:#fff}
+.posterSub{font-size:11px;color:#dfe8f8;margin-top:4px}
+.stamps{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.stamp{width:52px;height:52px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:22px;opacity:.35}
+.stamp.got{opacity:1;border-style:solid;border-color:var(--gold);background:rgba(255,204,102,.08)}
+.clipcard{flex:0 0 auto;width:90px;height:64px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.055);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:.2s}
+.clipcard b{font-size:13px;color:var(--muted)}
+.clipcard span{font-size:10px;color:var(--muted);font-family:monospace}
+.clipcard.active{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.15)}
+.clipcard.active b,.clipcard.active span{color:var(--cyan)}
+.clipcard.filled{border-color:rgba(72,242,164,.5)}
+.clipcard.filled b{color:var(--green)}
+.metanote{background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.25);border-radius:14px;padding:12px;font-size:13px;color:#dfe8f8;margin:10px 0}
+</style>
+</head>
+<body class="scan">
+<div class="wrap">
+  <div class="shell no-print">
+    <div class="top">
+      <div>
+        <div class="logo">AI CREATIVE MISSION</div>
+        <div class="small" id="agentLine" style="margin:2px 0 0">Agent · —</div>
+      </div>
+      <div class="status">
+        <button class="secondary" id="musicToggle" style="width:auto;padding:6px 10px;font-size:13px;border-radius:999px" onclick="toggleMusic()">🔈</button>
+        <span class="level" id="level">VISITOR</span>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="kicker">BANGLADESH TEACHER MISSION</div>
+      <h1>Become an<br>AI Creative Agent</h1>
+      <p>Character Sheet → Poster → Storyboard → 30-second Video. 캐릭터 하나를 끝까지 연결해 콘텐츠를 완성합니다.</p>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+      <div class="navchips">
+        <a href="#m1">👤 Character</a><a href="#m2">🎨 Poster</a><a href="#m3">📖 Storyboard</a><a href="#m4">🎬 Video</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="section no-print">
+
+    <div class="card" id="m1">
+      <div class="no">Mission 01 · Character Studio</div>
+      <h2>Create a Character Sheet</h2>
+      <p>영상 전체에 반복해서 등장할 대표 캐릭터를 만듭니다. 같은 캐릭터 유지 문장을 꼭 저장하세요.</p>
+      <div class="avatar-card">
+        <div class="avatar" id="avatarEmoji">🙂</div>
+        <div><b id="avatarName">Agent</b><div class="small" id="avatarMeta">Visitor · Bangladesh Edition</div></div>
+      </div>
+      <div class="grid2">
+        <div class="row"><label>Character Type</label><select id="charType" onchange="onMissionInput()"><option>Teacher</option><option>Student</option><option>Tour Guide</option><option>Scientist</option><option>Story Hero</option><option>Friendly Robot</option></select></div>
+        <div class="row"><label>Character Name</label><input id="charName" placeholder="예: Amina" oninput="onMissionInput()"></div>
+      </div>
+      <div class="chips"><span class="chip">Front View</span><span class="chip">Side View</span><span class="chip">Happy</span><span class="chip">Surprised</span><span class="chip">Consistency</span></div>
+      <div class="prompt" id="p1">Create a consistent character for an educational AI video.
+
+Character name: [CHARACTER NAME]
+Character role: [CHARACTER TYPE]
+Style: friendly, clean, cinematic educational video style.
+Audience: international teachers and students.
+
+Required outputs:
+1. Character profile
+2. Front-view image prompt
+3. Side-view image prompt
+4. Back-view image prompt
+5. Happy expression prompt
+6. Surprised expression prompt
+7. Walking pose prompt
+8. One consistency sentence to reuse in every image prompt.
+
+Important:
+Keep the same face, hairstyle, outfit, color palette, and overall visual identity across all images.</div>
+      <div class="actions"><button class="secondary" onclick="copyPrompt('p1')">Copy Character Prompt</button><button onclick="complete(1)">Mission 1 Complete</button></div>
+    </div>
+
+    <div class="card" id="m2">
+      <div class="no">Mission 02 · Poster Studio</div>
+      <h2>Create a Poster</h2>
+      <p>Mission 1의 캐릭터를 포스터에 등장시키거나, 관광·광고·교육 캠페인 포스터를 제작합니다.</p>
+      <div class="chips" id="posterThemeChips">
+        <span class="chip" data-theme="tourism">Tourism Poster</span>
+        <span class="chip" data-theme="movie">Movie Poster</span>
+        <span class="chip" data-theme="education">Education Poster</span>
+        <span class="chip" data-theme="ad">Ad Poster</span>
+      </div>
+      <div class="row"><label>Poster Topic</label><input id="posterTopic" placeholder="예: Dhaka Tourism, Future Classroom" oninput="onMissionInput()"></div>
+      <div class="posterPreview theme-tourism" id="posterPreview">
+        <div class="posterTag" id="posterTag">TOURISM POSTER</div>
+        <div class="posterTitle" id="posterTitleTxt">Your Topic Here</div>
+        <div class="posterSub" id="posterSubTxt">AI Creative Agent · Bangladesh Edition</div>
+      </div>
+      <div class="prompt" id="p2">Create a cinematic vertical poster for [POSTER TOPIC].
+
+Use this character consistently:
+[PASTE YOUR CHARACTER CONSISTENCY SENTENCE HERE]
+
+Style: premium educational campaign, clean composition, bold title, warm hopeful mood.
+Include: main title, short subtitle, visual symbol, clear message.
+Audience: international teachers and students.
+Output: high-resolution poster, readable text, professional layout.
+
+Theme: [POSTER THEME]</div>
+      <div class="actions"><button class="secondary" onclick="copyPrompt('p2')">Copy Poster Prompt</button><button onclick="complete(2)">Mission 2 Complete</button></div>
+    </div>
+
+    <div class="card" id="m3">
+      <div class="no">Mission 03 · Storyboard Studio</div>
+      <h2>Design a Storyboard</h2>
+      <p>캐릭터와 포스터 세계관을 활용하여 30초 영상의 5컷 스토리보드를 만듭니다. 각 장면을 눌러 내용을 적어보세요.</p>
+      <div class="scenechain" id="sceneChain"></div>
+      <div class="row"><label id="sceneLabel">Scene 1</label><textarea id="sceneText" placeholder="이 장면에서 무슨 일이 일어나나요? (화면 설명 · 카메라 앵글 · 내레이션)" oninput="onSceneInput()"></textarea></div>
+      <div class="chips"><span class="chip">5 Scenes</span><span class="chip">Narration</span><span class="chip">Camera Angle</span><span class="chip">On-screen Text</span></div>
+      <div class="prompt" id="p3">Create a 5-scene storyboard for a 30-second AI video.
+
+Main character:
+[CHARACTER NAME + CONSISTENCY SENTENCE]
+
+Topic:
+[POSTER TOPIC]
+
+Audience: teachers and students
+Tone: simple, cinematic, hopeful.
+
+For each scene, include:
+1. Visual description
+2. Camera angle
+3. Narration
+4. On-screen text
+5. Image generation prompt
+6. Transition idea
+
+Make the story easy to produce with AI image/video tools and CapCut.
+
+My scene notes so far:
+[SCENE NOTES]</div>
+      <div class="actions"><button class="secondary" onclick="copyPrompt('p3')">Copy Storyboard Prompt</button><button onclick="complete(3)">Mission 3 Complete</button></div>
+    </div>
+
+    <div class="card" id="m4">
+      <div class="no">Mission 04 · Video Studio</div>
+      <h2>Produce a 30-second Video</h2>
+      <p>스토리보드를 바탕으로 광고·관광·교육 영상 중 하나를 완성합니다.</p>
+      <div class="chips" id="videoTypeChips">
+        <span class="chip" data-vt="AI Ad">AI Ad</span>
+        <span class="chip" data-vt="Travel Video">Travel Video</span>
+        <span class="chip" data-vt="Education Video">Education Video</span>
+        <span class="chip" data-vt="CapCut">CapCut Edit</span>
+      </div>
+      <div class="grid4" style="margin:12px 0">
+        <div class="chip" style="text-align:center">🎬 Motion</div>
+        <div class="chip" style="text-align:center">🎵 Music</div>
+        <div class="chip" style="text-align:center">🎙 Voice</div>
+        <div class="chip" style="text-align:center">📤 Export</div>
+      </div>
+      <div class="prompt" id="p4">Create a 30-second video production plan based on this storyboard.
+
+Video type: [VIDEO TYPE]
+
+Include:
+- scene-by-scene motion direction
+- narration script
+- subtitle text
+- background music mood
+- sound effect ideas
+- transition ideas
+- final hopeful message
+
+Editing condition:
+Make it easy to edit on a smartphone using CapCut or any mobile video editor.
+
+Final output:
+A 30-second video for international teachers and students.</div>
+      <div class="actions"><button class="secondary" onclick="copyPrompt('p4')">Copy Video Prompt</button></div>
+
+      <div class="no" style="margin-top:22px">Meta AI · 6-Clip Generator</div>
+      <h3>5초 클립 6개로 나눠서 만들기</h3>
+      <div class="metanote">Meta AI는 보통 한 번에 5초 안팎의 영상만 만들어줍니다. 아래 6개 클립을 순서대로 Meta AI에 붙여넣어 각각 영상을 만든 다음, CapCut 등에서 클립 1→6 순서로 이어 붙이면 30초 영상이 완성됩니다.</div>
+      <div class="scenechain" id="clipChain"></div>
+      <div class="row"><label id="clipLabel">Clip 1 · 0:00–0:05</label><textarea id="clipText" placeholder="이 5초 동안 캐릭터가 무엇을 하나요? (기본값: Mission 3 스토리보드 내용)" oninput="onClipInput()"></textarea></div>
+      <div class="prompt" id="clipPromptPreview"></div>
+      <div class="actions">
+        <button class="secondary" onclick="copyClip(activeClip)">Copy This Clip Prompt</button>
+        <button onclick="copyAllClips()">📋 Copy All 6 Clip Prompts</button>
+        <button onclick="complete(4)">Mission 4 Complete</button>
+      </div>
+    </div>
+
+    <div class="card" id="passport">
+      <div class="no">Prompt Passport</div>
+      <h2>📘 Prompt Passport</h2>
+      <p>연수 후 학교에서 다시 쓸 수 있는 핵심 프롬프트입니다. 미션을 완료할 때마다 스탬프가 찍힙니다.</p>
+      <div class="stamps">
+        <div class="stamp" id="stamp1">👤</div>
+        <div class="stamp" id="stamp2">🎨</div>
+        <div class="stamp" id="stamp3">📖</div>
+        <div class="stamp" id="stamp4">🎬</div>
+      </div>
+      <div class="grid2">
+        <button class="secondary" onclick="copyPrompt('p1')">👤 Character</button>
+        <button class="secondary" onclick="copyPrompt('p2')">🎨 Poster</button>
+        <button class="secondary" onclick="copyPrompt('p3')">📖 Storyboard</button>
+        <button class="secondary" onclick="copyPrompt('p4')">🎬 Video</button>
+      </div>
+    </div>
+
+    <div class="card final" id="final">
+      <div class="no">Final Stage</div>
+      <h2>Mission Complete</h2>
+      <p>수료증은 이 페이지만 PDF로 저장됩니다. 배지는 PNG 저장 또는 모바일 공유가 가능합니다.</p>
+      <div class="actions">
+        <button onclick="printCertificate()">🏆 Download Certificate (PDF)</button>
+        <button class="gold" onclick="downloadBadge()">🎖️ Download AI Creative Agent Badge (PNG)</button>
+        <button class="secondary" onclick="shareBadge()">📱 Share Badge</button>
+      </div>
+      <div class="badge-preview" style="margin-top:14px"><canvas id="badgeCanvas" width="900" height="900"></canvas></div>
+
+      <div class="no" style="margin-top:22px">Gallery Submission</div>
+      <h3>🖼 팀 갤러리에 제출하기</h3>
+      <p>완성한 포스터 이미지와 영상 링크(유튜브·구글드라이브 등)를 제출하면 전체 갤러리에서 볼 수 있고 투표 후보에도 오릅니다. 여러 번 제출할 수 있습니다 — 다시 제출하면 새 항목으로 추가됩니다.</p>
+      <div id="gallerySubmitForm">
+        <div class="row"><label>Poster Image (선택)</label><input type="file" id="galleryImage" accept="image/*"></div>
+        <div class="row"><label>Video Link (선택)</label><input id="galleryVideoLink" placeholder="https://..."></div>
+        <div class="actions"><button class="gold" onclick="submitToGallery()" id="gallerySubmitBtn">📤 Submit to Gallery</button></div>
+      </div>
+      <div class="small" id="gallerySubmittedTag" style="display:none;color:var(--green);margin-top:8px">✔ 갤러리에 제출된 적이 있습니다 — <a href="gallery.html" style="color:var(--cyan)">갤러리 보기 →</a></div>
+    </div>
+  </div>
+
+  <div id="printArea" class="card">
+    <div id="certificate">
+      <div class="cert-small">AI CREATIVE AGENCY · MISSION REPORT</div>
+      <div class="cert-big">MISSION<br>COMPLETE</div>
+      <div class="cert-text">This certifies that</div>
+      <div class="cert-name" id="certName">AI Creative Agent</div>
+      <div class="cert-text">has successfully completed the</div>
+      <div class="cert-mission">AI Creative Mission · Bangladesh Edition</div>
+      <div class="cert-meta"><span id="certTeam">Global Teacher Mission</span><span id="certDate"></span></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">Copied!</div>
+<div class="levelup-overlay" id="levelupOverlay" onclick="this.classList.remove('on')">
+  <div class="levelup-card">
+    <div class="levelup-badge" id="levelupEmoji">🎖️</div>
+    <div class="levelup-title">LEVEL UP</div>
+    <div class="levelup-name" id="levelupName">AGENT</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let agent, mission, activeScene=0, activeClip=0;
+const CLIP_TIMES=['0:00–0:05','0:05–0:10','0:10–0:15','0:15–0:20','0:20–0:25','0:25–0:30'];
+const CLIP_TO_SCENE=[0,0,1,2,3,4];
+
+(function init(){
+  agent = ACM.getAgent();
+  if(!agent || !agent.id){ location.replace('index.html'); return; }
+  mission = ACM.getMission();
+  if(!mission.metaClips) mission = ACM.setMission({metaClips:['','','','','','']});
+  $('charType').value = mission.charType || agent.avatarType || 'Teacher';
+  $('charName').value = mission.charName || agent.charName || '';
+  $('posterTopic').value = mission.posterTopic || '';
+  setActiveChipGroup('posterThemeChips','theme', mission.posterTheme||'tourism');
+  setActiveChipGroup('videoTypeChips','vt', mission.videoType||'AI Ad');
+  buildSceneChain();
+  buildClipChain();
+  restoreCompletedCards();
+  syncAll();
+  restoreGallerySubmission();
+  document.body.addEventListener('click', ()=>ACMSound.unlock(), {once:true});
+})();
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1400)}
+
+function toggleMusic(){
+  ACMSound.unlock();
+  ACMSound.bgmToggle();
+  $('musicToggle').textContent = ACMSound.bgmIsOn() ? '🔊' : '🔈';
+}
+
+function setActiveChipGroup(boxId, dataAttr, value){
+  const box=$(boxId);
+  [...box.children].forEach(c=>{
+    c.classList.toggle('active', c.dataset[dataAttr]===value);
+    c.onclick = ()=>{ [...box.children].forEach(x=>x.classList.remove('active')); c.classList.add('active'); ACMSound.click();
+      if(dataAttr==='theme'){ mission=ACM.setMission({posterTheme:c.dataset.theme}); updatePosterPreview(); }
+      if(dataAttr==='vt'){ mission=ACM.setMission({videoType:c.dataset.vt}); }
+    };
+  });
+}
+
+function buildSceneChain(){
+  const chain=$('sceneChain'); chain.innerHTML='';
+  for(let i=0;i<5;i++){
+    if(i>0){ const arrow=document.createElement('div'); arrow.className='scenearrow'; arrow.textContent='→'; chain.appendChild(arrow); }
+    const card=document.createElement('div');
+    card.className='scenecard'+(i===0?' active':'');
+    card.textContent='Scene '+(i+1);
+    card.onclick=()=>selectScene(i);
+    card.dataset.idx=i;
+    chain.appendChild(card);
+  }
+  refreshSceneFilled();
+  loadScene(0);
+}
+function refreshSceneFilled(){
+  [...$('sceneChain').children].forEach(el=>{
+    if(el.dataset.idx===undefined) return;
+    const i=+el.dataset.idx;
+    el.classList.toggle('filled', !!(mission.scenes[i] && mission.scenes[i].trim()));
+  });
+}
+function selectScene(i){
+  activeScene=i;
+  [...$('sceneChain').children].forEach(el=>{ if(el.dataset.idx!==undefined) el.classList.toggle('active', +el.dataset.idx===i); });
+  loadScene(i);
+  ACMSound.click();
+}
+function loadScene(i){
+  $('sceneLabel').textContent='Scene '+(i+1);
+  $('sceneText').value = mission.scenes[i] || '';
+}
+function onSceneInput(){
+  const scenes=mission.scenes.slice();
+  scenes[activeScene]=$('sceneText').value;
+  mission=ACM.setMission({scenes});
+  refreshSceneFilled();
+  refreshClipFilled();
+  // keep the currently open clip's default text in sync if it hasn't been
+  // manually customized and it's fed by the scene that just changed
+  if(CLIP_TO_SCENE[activeClip]===activeScene && !mission.metaClips[activeClip]){
+    $('clipText').value = fallbackSceneText(activeClip);
+    updateClipPreview();
+  }
+}
+
+function buildClipChain(){
+  const chain=$('clipChain'); chain.innerHTML='';
+  for(let i=0;i<6;i++){
+    if(i>0){ const arrow=document.createElement('div'); arrow.className='scenearrow'; arrow.textContent='→'; chain.appendChild(arrow); }
+    const card=document.createElement('div');
+    card.className='clipcard'+(i===0?' active':'');
+    card.innerHTML='<b>Clip '+(i+1)+'</b><span>'+CLIP_TIMES[i]+'</span>';
+    card.onclick=()=>selectClip(i);
+    card.dataset.idx=i;
+    chain.appendChild(card);
+  }
+  refreshClipFilled();
+  loadClip(0);
+}
+function fallbackSceneText(i){
+  const s = mission.scenes[CLIP_TO_SCENE[i]];
+  return (s && s.trim()) ? s.trim() : '(Mission 3 스토리보드에서 이 장면을 먼저 적어보세요)';
+}
+function refreshClipFilled(){
+  [...$('clipChain').children].forEach(el=>{
+    if(el.dataset.idx===undefined) return;
+    const i=+el.dataset.idx;
+    el.classList.toggle('filled', !!(mission.metaClips[i] && mission.metaClips[i].trim()));
+  });
+}
+function selectClip(i){
+  activeClip=i;
+  [...$('clipChain').children].forEach(el=>{ if(el.dataset.idx!==undefined) el.classList.toggle('active', +el.dataset.idx===i); });
+  loadClip(i);
+  ACMSound.click();
+}
+function loadClip(i){
+  $('clipLabel').textContent='Clip '+(i+1)+' · '+CLIP_TIMES[i];
+  $('clipText').value = mission.metaClips[i] || fallbackSceneText(i);
+  updateClipPreview();
+}
+function onClipInput(){
+  const clips=mission.metaClips.slice();
+  clips[activeClip]=$('clipText').value;
+  mission=ACM.setMission({metaClips:clips});
+  refreshClipFilled();
+  updateClipPreview();
+}
+function getClipText(i){ return i===activeClip ? $('clipText').value : (mission.metaClips[i] || fallbackSceneText(i)); }
+function metaPromptText(i){
+  const char = $('charName').value.trim() || agent.charName || 'the character';
+  const type = $('charType').value;
+  return 'CLIP '+(i+1)+' · '+CLIP_TIMES[i]+' (paste into Meta AI)\n\n'
+    +'5-second cinematic video clip.\n'
+    +'Main character: '+char+', a '+type+'.\n'
+    +'[PASTE YOUR CHARACTER CONSISTENCY SENTENCE HERE]\n\n'
+    +'Scene action: '+getClipText(i)+'\n\n'
+    +'Camera: smooth cinematic motion, natural lighting.\n'
+    +'Mood: hopeful, warm, educational.\n'
+    +'Keep the character\'s face, hairstyle, and outfit exactly the same as the previous clip.\n'
+    +'No on-screen text, no watermark.';
+}
+function updateClipPreview(){ $('clipPromptPreview').textContent = metaPromptText(activeClip); }
+function copyClip(i){
+  navigator.clipboard.writeText(metaPromptText(i)).then(()=>{toast('Clip '+(i+1)+' prompt copied!');ACMSound.click();}).catch(()=>toast('Copy failed'));
+}
+function copyAllClips(){
+  let out = 'AI Creative Mission · Meta AI 6-Clip Video Kit\n'
+    + 'Character: ' + ($('charName').value.trim()||agent.charName||'Agent') + ' (' + $('charType').value + ')\n\n'
+    + 'Paste each clip below into Meta AI one at a time (about 5 seconds each).\n'
+    + 'Then import all 6 clips into CapCut in order (Clip 1 → Clip 6), trim the edges, add transitions, narration/subtitles and music, and export as one 30-second video.\n';
+  for(let i=0;i<6;i++){ out += '\n\n=== ' + metaPromptText(i) + '\n=== END CLIP ' + (i+1) + ' ==='; }
+  out += '\n\nFinal step: Combine Clip 1–6 in CapCut, add subtitles/narration/music, export as a single 30-second video.';
+  navigator.clipboard.writeText(out).then(()=>{toast('All 6 clip prompts copied!');ACMSound.success();}).catch(()=>toast('Copy failed'));
+}
+
+function updatePosterPreview(){
+  const box=$('posterPreview');
+  box.className='posterPreview theme-'+(mission.posterTheme||'tourism');
+  const labels={tourism:'TOURISM POSTER',movie:'MOVIE POSTER',education:'EDUCATION POSTER',ad:'AD POSTER'};
+  $('posterTag').textContent = labels[mission.posterTheme] || 'TOURISM POSTER';
+  $('posterTitleTxt').textContent = $('posterTopic').value.trim() || 'Your Topic Here';
+  $('posterSubTxt').textContent = (mission.charName||agent.charName||'Agent') + ' · Bangladesh Edition';
+}
+
+function onMissionInput(){
+  const charType=$('charType').value;
+  const charName=$('charName').value.trim();
+  const posterTopic=$('posterTopic').value.trim();
+  mission = ACM.setMission({charType,charName,posterTopic});
+  updatePosterPreview();
+  updateClipPreview();
+  syncAll();
+}
+
+function restoreCompletedCards(){
+  const p=ACM.getProgress();
+  for(let n=1;n<=4;n++){ if(p[n]) $('m'+n).classList.add('done'); }
+  refreshStamps(p);
+  if(ACM.completedCount()===4){ $('final').classList.add('show'); }
+}
+function refreshStamps(p){
+  for(let n=1;n<=4;n++){ $('stamp'+n).classList.toggle('got', !!p[n]); }
+}
+
+function syncAll(){
+  const name = agent.name || 'AI Creative Agent';
+  const team = agent.team || 'Bangladesh Edition';
+  const char = $('charName').value.trim() || agent.charName || name.split(' ')[0] || 'Agent';
+  const type = $('charType').value;
+  $('certName').textContent=name; $('certTeam').textContent=team;
+  $('avatarName').textContent=char;
+  const count = ACM.completedCount();
+  $('avatarMeta').textContent = type+' · '+team;
+  $('avatarEmoji').textContent = ACM.avatarIcon(type);
+  $('agentLine').textContent = 'Agent · '+name+' ('+agent.id+')';
+  $('level').textContent = ACM.levelName(count);
+  $('bar').style.width = (count*25)+'%';
+  updatePosterPreview();
+  drawBadge();
+}
+
+function complete(n){
+  const progress = ACM.getProgress();
+  if(progress[n]){ toast('Mission '+n+' already complete'); return; }
+  ACM.setMissionDone(n, true);
+  $('m'+n).classList.add('done');
+  const p = ACM.getProgress();
+  refreshStamps(p);
+  const count = ACM.completedCount();
+  $('bar').style.width=(count*25)+'%';
+  const newLevel = ACM.levelName(count);
+  $('level').textContent = newLevel;
+  showLevelUp(newLevel, count);
+  if(count===4){
+    $('final').classList.add('show');
+    setTimeout(()=>{ $('final').scrollIntoView({behavior:'smooth'}); }, 1400);
+    ACMSound.complete();
+    toast('MISSION COMPLETE!');
+  } else {
+    ACMSound.success();
+    toast('Mission '+n+' complete!');
+  }
+  drawBadge();
+}
+
+function showLevelUp(levelName, count){
+  const emojis=['🧭','🕵️','🎬','🏅','👑'];
+  $('levelupEmoji').textContent = emojis[count] || '🎖️';
+  $('levelupName').textContent = levelName;
+  $('levelupOverlay').classList.add('on');
+  ACMSound.levelup();
+  setTimeout(()=> $('levelupOverlay').classList.remove('on'), 2200);
+}
+
+function copyPrompt(id){
+  let txt=$(id).innerText;
+  const char=$('charName').value.trim()||'[CHARACTER NAME]';
+  const type=$('charType').value;
+  const topic=$('posterTopic').value.trim()||'[TOPIC]';
+  const themeLabels={tourism:'Tourism',movie:'Movie',education:'Education',ad:'Advertisement'};
+  const theme = themeLabels[mission.posterTheme] || 'Tourism';
+  const vt = mission.videoType || 'AI Ad';
+  const sceneNotes = mission.scenes.map((s,i)=> 'Scene '+(i+1)+': '+(s&&s.trim() ? s.trim() : '(not written yet)')).join('\n');
+  txt = txt.replaceAll('[CHARACTER NAME]',char)
+           .replaceAll('[CHARACTER TYPE]',type)
+           .replaceAll('[POSTER TOPIC]',topic)
+           .replaceAll('[POSTER THEME]',theme)
+           .replaceAll('[VIDEO TYPE]',vt)
+           .replaceAll('[SCENE NOTES]',sceneNotes);
+  navigator.clipboard.writeText(txt).then(()=>{toast('Prompt copied!');ACMSound.click();}).catch(()=>toast('Copy failed'));
+}
+
+function restoreGallerySubmission(){
+  if(ACM.findGalleryEntryByAgent(agent.id)){
+    $('gallerySubmittedTag').style.display='block';
+  }
+}
+function readAndResizeImage(file, maxW){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const scale = Math.min(1, maxW/img.width);
+        const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+        const canvas = document.createElement('canvas'); canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg',0.82));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function submitToGallery(){
+  const btn = $('gallerySubmitBtn');
+  btn.disabled = true;
+  btn.textContent = '📤 제출 중...';
+  const fileInput = $('galleryImage');
+  let posterImage = '';
+  if(fileInput.files && fileInput.files[0]){
+    try{ posterImage = await readAndResizeImage(fileInput.files[0], 700); }catch(e){}
+  }
+  if(posterImage){
+    posterImage = await ACM.uploadImageIfPossible(posterImage, 'gallery/'+agent.id+'.jpg');
+  }
+  const videoLink = $('galleryVideoLink').value.trim();
+  ACM.addToGallery({
+    agentId: agent.id,
+    agentName: agent.name || 'AI Creative Agent',
+    team: agent.team || 'Bangladesh Edition',
+    charName: $('charName').value.trim() || agent.charName || 'Agent',
+    charType: $('charType').value,
+    posterTheme: mission.posterTheme,
+    posterTopic: mission.posterTopic,
+    posterImage, videoLink
+  });
+  $('gallerySubmittedTag').style.display='block';
+  btn.disabled = false;
+  btn.textContent = '📤 Submit to Gallery';
+  ACMSound.success();
+  toast('갤러리에 제출되었습니다! 다시 제출할 수도 있습니다.');
+}
+
+function printCertificate(){syncAll();setTimeout(()=>window.print(),150)}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawBadge(){
+  const canvas=$('badgeCanvas'); if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const name=(agent.name||'AI Creative Agent');
+  const team=(agent.team||'Bangladesh Edition');
+  const char=($('charName').value.trim()||agent.charName||name.split(' ')[0]||'Agent');
+  const emoji=ACM.avatarIcon($('charType').value);
+  const level=ACM.levelName(ACM.completedCount());
+  ctx.clearRect(0,0,900,900);
+  let g=ctx.createLinearGradient(0,0,900,900);g.addColorStop(0,'#101827');g.addColorStop(.55,'#07101f');g.addColorStop(1,'#02040a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,900,900);
+  ctx.strokeStyle='rgba(255,204,102,.86)';ctx.lineWidth=14;roundRect(ctx,34,34,832,832,54);ctx.stroke();
+  ctx.strokeStyle='rgba(0,229,255,.55)';ctx.lineWidth=4;roundRect(ctx,70,70,760,760,42);ctx.stroke();
+  ctx.fillStyle='#00e5ff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('AI CREATIVE AGENCY',450,145);
+  ctx.fillStyle='#ffcc66';ctx.font='900 70px system-ui';ctx.fillText('MISSION',450,265);ctx.fillText('COMPLETE',450,345);
+  ctx.beginPath();ctx.arc(450,485,100,0,Math.PI*2);ctx.fillStyle='rgba(0,229,255,.12)';ctx.fill();ctx.strokeStyle='#00e5ff';ctx.lineWidth=6;ctx.stroke();
+  ctx.font='96px system-ui';ctx.fillText(emoji,450,520);
+  ctx.fillStyle='#fff';ctx.font='900 40px system-ui';ctx.fillText(name,450,650);
+  ctx.fillStyle='#aeb8c8';ctx.font='bold 26px system-ui';ctx.fillText(char+' · '+team,450,704);
+  ctx.fillStyle='#ffcc66';ctx.font='bold 26px system-ui';ctx.fillText('AI Creative Agent · '+level,450,780);
+}
+function downloadBadge(){syncAll();const a=document.createElement('a');a.download='AI_Creative_Agent_Badge.png';a.href=$('badgeCanvas').toDataURL('image/png');a.click();ACMSound.click();}
+function canvasBlob(){return new Promise(res=>$('badgeCanvas').toBlob(res,'image/png'))}
+async function shareBadge(){
+  syncAll();
+  try{
+    const blob=await canvasBlob();
+    const file=new File([blob],'AI_Creative_Agent_Badge.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({title:'AI Creative Agent Badge',text:'Mission Complete!',files:[file]});
+    } else downloadBadge();
+  }catch(e){downloadBadge();}
+}
+(function(){
+  const d=new Date();$('certDate').textContent=d.toLocaleDateString('en-GB',{year:'numeric',month:'short',day:'numeric'});
+})();
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

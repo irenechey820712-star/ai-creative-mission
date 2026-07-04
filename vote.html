@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Creative Mission · Vote</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#05070d" />
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+<link rel="icon" href="assets/icons/icon-192.png" />
+<link rel="stylesheet" href="css/theme.css" />
+<style>
+.cattabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.cattab{border:1px solid var(--line);background:rgba(255,255,255,.055);border-radius:14px;padding:10px 6px;text-align:center;font-size:12px;font-weight:850;color:var(--muted);cursor:pointer}
+.cattab.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,.08)}
+.cattab .n{display:block;font-size:18px;margin-bottom:2px}
+.candlist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.candcard{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px}
+.candthumb{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto;overflow:hidden}
+.candthumb img{width:100%;height:100%;object-fit:cover}
+.candinfo{flex:1;min-width:0}
+.candname{font-weight:900;font-size:14px}
+.candmeta{color:var(--muted);font-size:12px}
+.candvote{width:auto;padding:9px 16px;font-size:13px;flex:0 0 auto}
+.tallybar{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.tallyfill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+.tallyrow{margin:10px 0}
+.tallypct{font-size:11px;color:var(--muted);margin-top:3px}
+.votedtag{color:var(--green);font-weight:850;font-size:13px;margin:10px 0}
+.emptystate{text-align:center;padding:50px 20px;color:var(--muted)}
+</style>
+</head>
+<body class="scan">
+<div class="wrap">
+  <div class="shell">
+    <div class="top">
+      <div class="logo">AI CREATIVE MISSION</div>
+      <div class="pill">🗳 LIVE VOTE</div>
+    </div>
+    <div class="hero">
+      <div class="kicker">BANGLADESH TEACHER MISSION</div>
+      <h2>Awards Voting</h2>
+      <p>가장 인상 깊었던 작품에 투표해주세요. 카테고리마다 1표씩 투표할 수 있습니다.</p>
+      <p class="small" id="syncStatus"></p>
+      <div class="cattabs" id="catTabs"></div>
+    </div>
+  </div>
+
+  <div class="section" id="voteRoot"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+$('syncStatus').innerHTML = ACM.firebaseReady
+  ? '<span style="color:var(--green)">🟢 실시간 동기화 켜짐</span> — 모든 참가자의 투표가 즉시 반영됩니다.'
+  : '<span style="color:var(--gold)">🟡 로컬 전용 모드</span> — 이 브라우저(기기)의 투표만 집계됩니다. Firebase 설정을 확인해주세요.';
+const CATEGORIES = [
+  {key:'character', label:'Best Character', icon:'👤'},
+  {key:'poster', label:'Best Poster', icon:'🎨'},
+  {key:'storyboard', label:'Best Storyboard', icon:'📖'},
+  {key:'video', label:'Best Video', icon:'🎬'}
+];
+let activeCat = 'character';
+
+function renderTabs(){
+  $('catTabs').innerHTML = CATEGORIES.map(c =>
+    '<div class="cattab'+(c.key===activeCat?' active':'')+'" onclick="selectCat(\''+c.key+'\')"><span class="n">'+c.icon+'</span>'+c.label+'</div>'
+  ).join('');
+}
+function selectCat(key){
+  activeCat = key;
+  ACMSound.click();
+  renderTabs();
+  renderCandidates();
+}
+
+function renderCandidates(){
+  const list = ACM.getGallery();
+  const root = $('voteRoot');
+  if(!list.length){
+    root.innerHTML = '<div class="emptystate">아직 갤러리에 제출된 작품이 없습니다.<br>참가자가 제출하면 투표 후보로 나타납니다.</div>';
+    return;
+  }
+  const voted = ACM.hasVoted(activeCat);
+  if(voted){
+    root.innerHTML = '<div class="votedtag">✔ 이 카테고리에는 이미 투표했습니다. 실시간 결과입니다.</div>' + tallyHtml(list);
+    return;
+  }
+  root.innerHTML = list.map(item => {
+    const thumb = item.posterImage ? '<img src="'+item.posterImage+'" alt="">' : (ACM.avatarIcon(item.charType)||'🙂');
+    return '<div class="candcard">'
+      + '<div class="candthumb">'+thumb+'</div>'
+      + '<div class="candinfo"><div class="candname">'+escapeHtml(item.agentName||'Agent')+'</div><div class="candmeta">'+escapeHtml(item.team||'')+' · '+escapeHtml(item.charName||'')+'</div></div>'
+      + '<button class="candvote" onclick="vote(\''+item.id+'\')">Vote</button>'
+      + '</div>';
+  }).join('');
+  root.innerHTML = '<div class="candlist">' + root.innerHTML + '</div>';
+}
+
+function tallyHtml(list){
+  const votes = ACM.getVotes()[activeCat] || {};
+  const total = Object.values(votes).reduce((a,b)=>a+b,0) || 1;
+  return '<div class="candlist">' + list.map(item=>{
+    const n = votes[item.id] || 0;
+    const pct = Math.round((n/total)*100);
+    return '<div class="tallyrow">'
+      + '<div class="candname">'+escapeHtml(item.agentName||'Agent')+' <span class="candmeta">· '+escapeHtml(item.team||'')+'</span></div>'
+      + '<div class="tallybar"><div class="tallyfill" style="width:'+pct+'%"></div></div>'
+      + '<div class="tallypct">'+n+' votes · '+pct+'%</div>'
+      + '</div>';
+  }).join('') + '</div>';
+}
+
+function vote(submissionId){
+  if(ACM.hasVoted(activeCat)) return;
+  ACM.castVote(activeCat, submissionId);
+  ACM.markVoted(activeCat);
+  ACMSound.success();
+  renderCandidates();
+}
+
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+renderTabs();
+ACM.onGalleryChange(renderCandidates);
+ACM.onVotesChange(renderCandidates);
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
