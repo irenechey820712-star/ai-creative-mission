@@ -202,6 +202,32 @@ A 30-second video for international teachers and students.</div>
         <button onclick="copyAllClips()">📋 Copy All 6 Clip Prompts</button>
         <button onclick="complete(4)">Mission 4 Complete</button>
       </div>
+
+      <div class="no" style="margin-top:22px">Video Submission · ভিডিও জমা · 영상 제출</div>
+      <h3>🎬 Submit Your Video · আপনার ভিডিও জমা দিন · 영상 제출하기</h3>
+      <p class="small">
+        EN: Upload your finished 30-second video, then paste the link here. It shows in the Team Gallery and becomes a voting candidate.<br>
+        BN: সম্পূর্ণ ৩০ সেকেন্ডের ভিডিওটি আপলোড করে লিঙ্কটি এখানে পেস্ট করুন। এটি টিম গ্যালারিতে দেখা যাবে এবং ভোটের প্রার্থী হবে।<br>
+        KO: 완성한 30초 영상을 업로드한 뒤 링크를 여기에 붙여넣으세요. 팀 갤러리에 표시되고 투표 후보가 됩니다.
+      </p>
+      <div class="metanote">
+        <b>🔗 Google Drive 공유 설정 · Google Drive শেয়ার সেটিংস · Google Drive sharing</b><br>
+        EN: Right-click the file → <b>Share</b> → under <b>General access</b> pick <b>“Anyone with the link”</b>, role <b>Viewer</b> → <b>Copy link</b>. Without this, judges cannot open it.<br>
+        BN: ফাইলে রাইট-ক্লিক → <b>Share</b> → <b>General access</b>-এ <b>“Anyone with the link”</b>, role <b>Viewer</b> → <b>Copy link</b>। এটি না করলে বিচারকরা খুলতে পারবেন না।<br>
+        KO: 파일 우클릭 → <b>공유</b> → <b>일반 액세스</b>에서 <b>‘링크가 있는 모든 사용자’</b>, 역할 <b>뷰어</b> → <b>링크 복사</b>. 이 설정이 없으면 심사위원이 열 수 없습니다.
+      </div>
+      <div class="row">
+        <label>Video Link · ভিডিও লিঙ্ক · 영상 링크 (YouTube · Google Drive · Vimeo …)</label>
+        <input id="missionVideoLink" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
+      </div>
+      <div class="actions">
+        <button class="gold" id="missionVideoSubmitBtn" onclick="submitVideo()">📤 Submit Video · জমা দিন · 제출하기</button>
+        <a class="button secondary" href="gallery.html" target="_blank" rel="noopener">🖼 Open Gallery · গ্যালারি · 갤러리 바로가기</a>
+      </div>
+      <div class="small" id="missionVideoSubmittedTag" style="display:none;color:var(--green);margin-top:8px">
+        ✅ Video Submitted! · ভিডিও জমা হয়েছে! · 영상이 제출되었습니다! —
+        <a href="gallery.html" style="color:var(--cyan)">Gallery → · গ্যালারি → · 갤러리 보기 →</a>
+      </div>
     </div>
 
     <div class="card" id="passport">
@@ -533,6 +559,33 @@ function restoreGallerySubmission(){
   if(ACM.findGalleryEntryByAgent(agent.id)){
     $('gallerySubmittedTag').style.display='block';
   }
+  if(ACM.getGallery().some(e=>e.agentId===agent.id && e.videoLink)){
+    $('missionVideoSubmittedTag').style.display='block';
+  }
+}
+function submitVideo(){
+  const btn = $('missionVideoSubmitBtn');
+  const link = $('missionVideoLink').value.trim();
+  if(!link){ toast('영상 링크를 입력하세요 · Enter a video link · ভিডিও লিঙ্ক দিন'); return; }
+  if(!/^https?:\/\//i.test(link)){ toast('https:// 로 시작하는 전체 링크를 붙여넣으세요 · Paste a full https:// link'); return; }
+  btn.disabled = true;
+  btn.textContent = '📤 제출 중... · Submitting...';
+  ACM.addToGallery({
+    agentId: agent.id,
+    agentName: agent.name || 'AI Creative Agent',
+    team: agent.team || 'Bangladesh Edition',
+    charName: $('charName').value.trim() || agent.charName || 'Agent',
+    charType: $('charType').value,
+    posterTheme: mission.posterTheme,
+    posterTopic: mission.posterTopic,
+    posterImage: '',
+    videoLink: link
+  });
+  $('missionVideoSubmittedTag').style.display = 'block';
+  btn.disabled = false;
+  btn.textContent = '📤 Submit Video · জমা দিন · 제출하기';
+  ACMSound.success();
+  toast('✅ Video Submitted! · ভিডিও জমা হয়েছে! · 영상이 제출되었습니다!');
 }
 function readAndResizeImage(file, maxW){
   return new Promise((resolve,reject)=>{
